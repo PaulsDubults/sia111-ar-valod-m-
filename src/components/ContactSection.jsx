@@ -4,29 +4,33 @@ import { Phone, Mail, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { toast } from 'sonner';
-import { base44 } from '@/api/base44Client';
+import { sendToEmail } from '@/lib/formsubmit';
 import { useLang } from '@/lib/LanguageContext';
 
 export default function ContactSection() {
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [sending, setSending] = useState(false);
+  const [status, setStatus] = useState(null); // 'ok' | 'error' | null
   const { t } = useLang();
   const c = t.contact;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSending(true);
+    setStatus(null);
     try {
-      await base44.integrations.Core.SendEmail({
-        to: 'gramatvediba111@inbox.lv',
-        subject: `${c.emailSubject} ${form.name}`,
-        body: `${c.nameLabel.replace(' *','')}: ${form.name}\n${c.emailLabel.replace(' *','')}: ${form.email}\n${c.phoneLabel}: ${form.phone}\n\n${c.messageLabel.replace(' *','')}:\n${form.message}`,
+      await sendToEmail('gramatvediba111@inbox.lv', {
+        _subject: `${c.emailSubject} ${form.name}`,
+        _replyto: form.email,
+        [c.nameLabel.replace(' *', '')]: form.name,
+        [c.emailLabel.replace(' *', '')]: form.email,
+        [c.phoneLabel]: form.phone,
+        [c.messageLabel.replace(' *', '')]: form.message,
       });
-      toast.success(c.successMsg);
+      setStatus('ok');
       setForm({ name: '', email: '', phone: '', message: '' });
     } catch {
-      toast.error(c.errorMsg);
+      setStatus('error');
     }
     setSending(false);
   };
@@ -129,6 +133,11 @@ export default function ContactSection() {
             <Button type="submit" className="w-full rounded-none hover:opacity-90" disabled={sending} style={{ background: 'hsl(35, 90%, 68%)', color: 'white', border: 'none' }}>
               {sending ? c.sending : c.submit}
             </Button>
+            {status && (
+              <p role="status" className={`text-sm ${status === 'ok' ? 'text-foreground' : 'text-red-700'}`}>
+                {status === 'ok' ? c.successMsg : c.errorMsg}
+              </p>
+            )}
           </motion.form>
         </div>
       </div>
